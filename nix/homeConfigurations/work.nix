@@ -60,9 +60,11 @@
           # so TLS verification fails and org settings never load.
           CLAUDE_CODE_CERT_STORE = "bundled";
         };
-        file = {
-          ".config/opencode/opencode.json".source = ./opencode/work.json;
-        };
+        file =
+          agentSkillLinks
+          // {
+            ".config/opencode/opencode.json".source = ./opencode/work.json;
+          };
         packages = with pkgs; [
           # fonts
           fontconfig
