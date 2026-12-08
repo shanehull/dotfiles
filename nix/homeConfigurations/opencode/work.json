@@ -5,7 +5,6 @@
   "providers": {
     "litellm": {
       "name": "AI Gateway",
-      "env": ["LITELLM_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "https://ai-gateway-internal.eu-west-1.remote.com/v1"
