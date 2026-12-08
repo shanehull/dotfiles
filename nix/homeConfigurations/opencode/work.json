@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "litellm/gpt-6.1-sol",
+  "model": "litellm/gemini-4-neon",
   "update": "disable",
   "providers": {
     "litellm": {
@@ -11,34 +11,56 @@
         "baseURL": "https://ai-gateway-internal.eu-west-1.remote.com/v1"
       },
       "models": {
-        "gpt-5.6-sol": {},
-        "gpt-5.6-terra": {},
-        "gpt-5.6-luna": {},
-        "gpt-6-astra": {},
-        "gpt-6-sol": {},
-        "gpt-6-luna": {},
-        "gpt-6.1-sol": {},
-        "gpt-6.1-terra": {},
-        "gemini-4-argon": {},
-        "gemini-3.8-flash": {},
+        "gpt-5.6-sol": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-5.6-terra": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-5.6-luna": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6-astra": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6-sol": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6-luna": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6.1-sol": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6.1-terra": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6.2-sol": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gpt-6.2-astra": {
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 }
+        },
+        "gemini-4-argon": {
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-neon": {
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-neon-flex": {
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-carbon": {
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-hydrogen": {
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-3.8-flash": {
+          "limit": { "context": 1048576, "output": 65536 }
+        },
         "deepseek-v4.1-flash": {
           "limit": { "context": 1048576, "output": 393216 }
-        },
-        "ember-1": {
-          "limit": { "context": 1048576 }
-        },
-        "glm-5.3": {
-          "capabilities": { "input": ["text"] },
-          "limit": { "context": 1048576, "output": 128000 }
-        },
-        "glm-5.3-flash": {
-          "limit": { "context": 1048576, "output": 131072 }
-        },
-        "kimi-k3": {
-          "limit": { "context": 1048576, "output": 131072 }
-        },
-        "qwen-3.8-max": {
-          "limit": { "context": 262144 }
         }
       }
     }
@@ -48,10 +70,6 @@
       "aikido": {
         "type": "local",
         "command": ["npx", "-y", "@aikidosec/mcp@1.0.35"]
-      },
-      "browsermcp": {
-        "type": "local",
-        "command": ["npx", "-y", "@browsermcp/mcp@0.1.3"]
       },
       "dexter": {
         "type": "local",
@@ -112,16 +130,16 @@
   "lsp": false,
   "agents": {
     "plan": {
-      "model": "litellm/gpt-6.1-sol"
+      "model": "litellm/gemini-4-neon"
     },
     "general": {
-      "model": "litellm/gpt-6.1-sol"
+      "model": "litellm/deepseek-v4.1-flash"
     },
     "explore": {
-      "model": "litellm/gpt-6.1-sol"
+      "model": "litellm/deepseek-v4.1-flash"
     },
     "title": {
-      "model": "litellm/gpt-6.1-sol"
+      "model": "litellm/deepseek-v4.1-flash"
     }
   },
   "permissions": [
