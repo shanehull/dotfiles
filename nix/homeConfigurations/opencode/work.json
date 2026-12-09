@@ -249,6 +249,8 @@
     { "action": "shell", "resource": "wc *", "effect": "allow" },
     { "action": "shell", "resource": "which *", "effect": "allow" },
     { "action": "shell", "resource": "whoami", "effect": "allow" },
-    { "action": "shell", "resource": "yq *", "effect": "allow" }
+    { "action": "shell", "resource": "yq *", "effect": "allow" },
+    { "action": "slack_slack_send_message", "resource": "*", "effect": "ask" },
+    { "action": "slack_slack_schedule_message", "resource": "*", "effect": "ask" }
   ]
 }
