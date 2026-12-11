@@ -13,6 +13,7 @@
     ...
   }: let
     agentSkills = [
+      "atlantis"
       "github"
       "gitlab"
       "honeycomb"

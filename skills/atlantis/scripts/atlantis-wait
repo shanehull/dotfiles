@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ERR_FILE=""
+cleanup() {
+  if [[ -n "$ERR_FILE" ]]; then
+    rm -f "$ERR_FILE"
+  fi
+}
+trap cleanup EXIT
+
+usage() {
+  cat <<'EOF'
+atlantis-wait - poll a GitLab merge request until the Atlantis bot posts a reply.
+
+Usage:
+  atlantis-wait --project <id|path> --mr <iid> --after <note_id> --bot <username> [options]
+
+Required:
+  --project ID_OR_PATH   GitLab project ID or path (e.g. 12345 or group/repo)
+  --mr IID               Merge request IID
+  --after NOTE_ID        Wait for a note with ID greater than NOTE_ID
+  --bot USERNAME         Atlantis bot username
+
+Options:
+  --interval SECONDS     Poll interval in seconds (default: 10)
+  --timeout SECONDS      Maximum seconds to wait (default: 600)
+  -h, --help             Show this help
+
+Output:
+  Writes the matching note to stdout as JSON: {id, author, created_at, body}.
+  Diagnostics and errors go to stderr.
+
+Exit codes:
+  0  Atlantis reply received
+  1  Invalid arguments or missing dependency (glab, jq)
+  2  GitLab API error
+  3  Timed out waiting for Atlantis reply
+
+Examples:
+  atlantis-wait --project 12345 --mr 42 --after 987654 --bot atlantis-bot
+  atlantis-wait --project org/infra --mr 42 --after 987654 --bot atlantis-bot --timeout 900
+EOF
+  exit 0
+}
+
+die() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+require_value() {
+  [[ $# -ge 2 && -n "$2" ]] || die "$1 requires a value. Use --help for usage."
+}
+
+main() {
+  local project="" mr="" after="" bot=""
+  local interval="10" timeout="600"
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) usage ;;
+      --project) require_value "$@"; project="$2"; shift 2 ;;
+      --project=*) project="${1#*=}"; shift ;;
+      --mr) require_value "$@"; mr="$2"; shift 2 ;;
+      --mr=*) mr="${1#*=}"; shift ;;
+      --after) require_value "$@"; after="$2"; shift 2 ;;
+      --after=*) after="${1#*=}"; shift ;;
+      --bot) require_value "$@"; bot="$2"; shift 2 ;;
+      --bot=*) bot="${1#*=}"; shift ;;
+      --interval) require_value "$@"; interval="$2"; shift 2 ;;
+      --interval=*) interval="${1#*=}"; shift ;;
+      --timeout) require_value "$@"; timeout="$2"; shift 2 ;;
+      --timeout=*) timeout="${1#*=}"; shift ;;
+      *) die "unknown argument: $1. Use --help for usage." ;;
+    esac
+  done
+
+  command -v glab >/dev/null 2>&1 || die "glab CLI is required but not found in PATH."
+  command -v jq >/dev/null 2>&1 || die "jq is required but not found in PATH."
+
+  [[ -n "$project" ]] || die "--project is required. Use --help for usage."
+  [[ -n "$mr" ]] || die "--mr is required. Use --help for usage."
+  [[ -n "$after" ]] || die "--after is required. Use --help for usage."
+  [[ -n "$bot" ]] || die "--bot is required. Use --help for usage."
+
+  [[ "$mr" =~ ^[1-9][0-9]*$ ]] || die "--mr must be a positive integer, got: $mr"
+  [[ "$after" =~ ^[0-9]+$ ]] || die "--after must be a non-negative integer, got: $after"
+  [[ "$interval" =~ ^[1-9][0-9]*$ ]] || die "--interval must be a positive integer, got: $interval"
+  [[ "$timeout" =~ ^[0-9]+$ ]] || die "--timeout must be a non-negative integer, got: $timeout"
+
+  local encoded_project
+  encoded_project=$(jq -rn --arg p "$project" '$p | @uri')
+  local endpoint="projects/${encoded_project}/merge_requests/${mr}/notes?per_page=20&sort=desc"
+
+  ERR_FILE=$(mktemp)
+
+  local deadline=$((SECONDS + timeout))
+  local succeeded_once="false"
+  local consecutive_errors=0
+  local response="" reply="" remaining=0 sleep_for=0
+
+  while true; do
+    if response=$(glab api "$endpoint" 2>"$ERR_FILE"); then
+      consecutive_errors=0
+      succeeded_once="true"
+
+      if ! reply=$(jq -c \
+        --argjson after "$after" \
+        --arg bot "$bot" \
+        'if type != "array" then error("expected JSON array from GitLab notes API") else [ .[] | select(.id > $after and .author.username == $bot and (.system | not)) ] | first // empty | {id, author: .author.username, created_at, body} end' \
+        <<<"$response" 2>"$ERR_FILE"); then
+        echo "ERROR: failed to parse GitLab API response for ${endpoint}: $(cat "$ERR_FILE")" >&2
+        exit 2
+      fi
+
+      if [[ -n "$reply" ]]; then
+        printf '%s\n' "$reply"
+        exit 0
+      fi
+    else
+      consecutive_errors=$((consecutive_errors + 1))
+      if [[ "$succeeded_once" == "false" || "$consecutive_errors" -ge 3 ]]; then
+        echo "ERROR: glab api failed for ${endpoint}: $(cat "$ERR_FILE")" >&2
+        exit 2
+      fi
+    fi
+
+    remaining=$((deadline - SECONDS))
+    if (( remaining <= 0 )); then
+      echo "ERROR: timed out after ${timeout}s waiting for ${bot} reply after note ${after} on MR !${mr}." >&2
+      exit 3
+    fi
+
+    sleep_for=$interval
+    if (( remaining < sleep_for )); then
+      sleep_for=$remaining
+    fi
+    sleep "$sleep_for"
+  done
+}
+
+main "$@"
