@@ -116,6 +116,7 @@ All Go code must pass `golangci-lint run ./...` without warnings.
 - **Standard Library:** Prefer stdlib over external dependencies.
 - **Error handling**: Check all errors. Use `_` to explicitly ignore.
 - **Formatting**: Run `gofmt` before committing.
+- **Release Builds:** Use `-trimpath` for release binaries. For distributed command-line binaries, add `-ldflags="-s -w"` to strip the symbol table and DWARF debugging information; keep them in server binaries for debugging and external profiling.
 
 ## JavaScript
 
