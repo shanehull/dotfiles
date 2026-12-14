@@ -1,1 +1,1 @@
-/Users/shane/.config/AGENTS.md
+../AGENTS.md
