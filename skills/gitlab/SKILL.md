@@ -97,4 +97,12 @@ grep -i "name" .gitlab/CODEOWNERS
 
 **Never commit to main:** Always branch, commit, push, and create an MR. The only exception is `glab mr merge`. No direct pushes to `main` or `master`.
 
+**Stacks and squash merges:** GitLab stacked merge requests merge bottom-up. Deleting the source branch retargets the next MR to the default branch, but the docs do not promise a commit rebase. With squash merges, check the child diff and restack if needed:
+
+```bash
+git fetch origin
+git rebase --onto origin/main <old-parent-head> <child-branch>
+git push --force-with-lease
+```
+
 **Concise MR descriptions:** Lead with the purpose of the change, then add only what a reviewer needs — links to related MRs/issues, code snippets highlighting key points, before/after notes. Skip checklists unless they track work inside this MR.

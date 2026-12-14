@@ -90,4 +90,12 @@ grep -i "name" .github/CODEOWNERS
 
 **Never commit to main:** Always branch, commit, push, and create a PR. The only exception is `gh pr merge`. No direct pushes to `main` or `master`.
 
+**Stacks and squash merges:** Prefer the native stacked pull request feature. GitHub stacks support squash and automatically rebase the remaining branches when the bottom pull request merges. A manual chain created with `gh pr create --base <feature-branch>` is not a managed stack and does not get that rebase. A squash merge rewrites the parent's commits into one commit on `main`; the child keeps the parent's original commits, so it conflicts. Restack manually:
+
+```bash
+git fetch origin
+git rebase --onto origin/main <old-base-head> <feature-branch>
+git push --force-with-lease
+```
+
 **Concise PR descriptions:** Lead with the purpose of the change, then add only what a reviewer needs — links to related PRs/issues, code snippets highlighting key points, before/after notes. Skip checklists unless they track work inside this PR.
