@@ -135,8 +135,11 @@ Professional, senior-level engineering tone. No AI writing patterns.
 - **Tone & Brevity:** Concise, direct. No filler or "syrupy" politeness.
 - **Conversational Tone:** Write the way you speak. Plain, natural phrasing over report-style prose, without padding.
 - **No Weasel Words:** No "it seems," "appears to be," "generally."
+- **One Word per Thing:** Never alternate synonyms for one concept.
 - **Short Sentences:** Prefer short, declarative sentences. Active verbs.
 - **No Pseudo-Profound Dualities:** State truth directly, no "not just X, but Y."
+- **Facts, Not Metaphors:** A metaphor makes the reader infer the claim. State the claim.
+- **No Rhetoric:** No matched sentence pairs, no lines that tell the reader what to conclude.
 - **Eliminate Static:** Avoid "There are," "It is," "The reason is."
 - **Think Before You Write:** One thought per sentence.
 - **Reader Context:** If a sentence can be misunderstood, it will be. Clarity is respect.
