@@ -150,3 +150,7 @@ Change only the lines that need changing. No reformatting, restructuring, or rew
 # Context Isolation
 
 Never reference prior sessions, past implementations, or unrelated project history. Do not mention earlier attempts, corrections, or revisions made during the current session. Each output must stand alone.
+
+# External Communications
+
+Never send or post any external message, comment, reply, or support case update (Slack, GitLab, GitHub, Linear, AWS Support, email, or any other external channel) without showing the exact wording first and getting explicit approval to send. Draft only unless approved.
