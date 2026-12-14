@@ -28,15 +28,18 @@ Examples:
   asx-announcements CBA --date=2026-05-21                 # CBA that date
   asx-announcements CBA --price-sensitive                 # CBA price-sensitive only
   asx-announcements CBA,BHP --date=2026-05-21             # multi-ticker
+  asx-announcements --days-back=3 --type "Director's Interest"
+  asx-announcements --date=2026-12-15 --type substantial --limit=10
   asx-announcements --pdf DOCKEY --output ~/a.pdf
   asx-announcements --directory                           # all companies
   asx-announcements --directory --industry Banks          # banks only
 
 Options:
-  -d, --date YYYY-MM-DD     Sydney date (default: today).
-  --days-back N              Days back from date to scan.
+  -d, --date YYYY-MM-DD     Sydney date (default: today with --days-back).
+  --days-back N              Scan N days back from date (inclusive).
+  --type TEXT                Announcement type regex, case-insensitive (repeatable).
   -p, --price-sensitive      Price-sensitive only.
-  -P, --pages N              Pages (default: 1, 0=unlimited).
+  -P, --pages N              Pages (default: 1; unlimited when date-filtered, 0=unlimited).
   -l, --limit N              Max results (0=unlimited).
   --pdf DOCKEY               Download PDF by document key.
   --pdf-dir DIR              Directory for PDFs (default: .).
@@ -56,8 +59,10 @@ EOF
 SYMBOL=""
 SYMS=()
 DATE=""
+TYPES=()
 PRICE_SENSITIVE="false"
 PAGES=1
+PAGES_SET=false
 LIMIT=0
 PDF_DL=""
 PDF_DIR="."
@@ -78,9 +83,11 @@ while [[ $# -gt 0 ]]; do
     -d|--date) DATE="$2"; shift 2 ;;
     --days-back=*) DAYS_BACK="${1#*=}"; shift ;;
     --days-back) DAYS_BACK="$2"; shift 2 ;;
+    --type=*) TYPES+=("${1#*=}"); shift ;;
+    --type) TYPES+=("$2"); shift 2 ;;
     -p|--price-sensitive) PRICE_SENSITIVE="true"; shift ;;
-    -P=*|--pages=*) PAGES="${1#*=}"; shift ;;
-    -P|--pages) PAGES="$2"; shift 2 ;;
+    -P=*|--pages=*) PAGES="${1#*=}"; PAGES_SET=true; shift ;;
+    -P|--pages) PAGES="$2"; PAGES_SET=true; shift 2 ;;
     -l=*|--limit=*) LIMIT="${1#*=}"; shift ;;
     -l|--limit) LIMIT="$2"; shift 2 ;;
     --pdf=*) PDF_DL="${1#*=}"; shift ;;
@@ -170,144 +177,111 @@ fi
 # Announcement modes
 # ---------------------------------------------------------------
 
-if [[ -n "$SYMBOL" && "$SYMBOL" != *,* ]]; then
-  sydney='((.date[:19] + "Z" | strptime("%Y-%m-%dT%H:%M:%SZ") | mktime) + 36000 | strftime("%Y-%m-%d"))'
-
-  jq_args=()
-  jq_cond="true"
-  [[ "$PRICE_SENSITIVE" == "true" ]] && jq_cond="$jq_cond and .isPriceSensitive == true"
-
-  if [[ "$DAYS_BACK" -gt 0 ]]; then
-    [[ -z "$DATE" ]] && DATE="$(TZ=Australia/Sydney date +%Y-%m-%d)"
-    if TZ=Australia/Sydney date -j +%Y-%m-%d >/dev/null 2>&1; then
-      start_d="$(TZ=Australia/Sydney date -j -v-${DAYS_BACK}d -f %Y-%m-%d "$DATE" +%Y-%m-%d)"
-    else
-      start_d="$(TZ=Australia/Sydney date -d "$DATE - $DAYS_BACK days" +%Y-%m-%d)"
-    fi
-    jq_args+=(--arg start "$start_d" --arg end "$DATE")
-    jq_cond="$jq_cond and ($sydney as \$d | \$d >= \$start and \$d <= \$end)"
-  elif [[ -n "$DATE" ]]; then
-    jq_args+=(--arg date "$DATE")
-    jq_cond="$jq_cond and $sydney == \$date"
-  fi
-
-  search=$(curl -sf "$BASE/search/predictive?searchText=$SYMBOL" || true)
-  xid_entity=$(echo "$search" | jq -r --arg sym "$SYMBOL" '.data.items[] | select(.symbol == $sym) | .xidEntity // empty' 2>/dev/null || true)
-
-  if [[ -n "$xid_entity" ]]; then
-    pg=0
-    page_count=0
-    total=0
-    while true; do
-      resp=$(curl -sf "$BASE/markets/announcements?entityXids=$xid_entity&page=$pg&itemsPerPage=100&priceSensitiveOnly=$PRICE_SENSITIVE") || die "failed to fetch announcements for $SYMBOL"
-      raw=$(echo "$resp" | jq "${jq_args[@]}" --arg sym "$SYMBOL" ".data.items = [.data.items[] | select(.symbol == \$sym and ($jq_cond))]")
-      count=$(echo "$raw" | jq '.data.items | length')
-      [[ "$count" -eq 0 ]] && break
-      if [[ "$LIMIT" -ne 0 && $((total + count)) -gt "$LIMIT" ]]; then
-        echo "$raw" | jq ".data.items = .data.items[:$((LIMIT - total))]"
-        break
-      fi
-      echo "$raw"
-      total=$((total + count))
-      pg=$((pg + 1))
-      page_count=$((page_count + 1))
-      [[ "$PAGES" -ne 0 && "$page_count" -ge "$PAGES" ]] && break
-    done
-    [[ "$total" -eq 0 ]] && echo '{"data":{"items":[]}}'
+START=""
+END=""
+if [[ "$DAYS_BACK" -gt 0 ]]; then
+  [[ -z "$DATE" ]] && DATE="$(TZ=Australia/Sydney date +%Y-%m-%d)"
+  if TZ=Australia/Sydney date -j +%Y-%m-%d >/dev/null 2>&1; then
+    start_d="$(TZ=Australia/Sydney date -j -v-${DAYS_BACK}d -f %Y-%m-%d "$DATE" +%Y-%m-%d)"
   else
-    resp=$(curl -sf "$BASE/companies/$SYMBOL/announcements") || die "failed to fetch announcements for $SYMBOL"
-    if [[ "$jq_cond" != "true" ]]; then
-      echo "$resp" | jq "${jq_args[@]}" ".data.items = [.data.items[] | select($jq_cond)]"
-    else
-      echo "$resp"
-    fi
+    start_d="$(TZ=Australia/Sydney date -d "$DATE - $DAYS_BACK days" +%Y-%m-%d)"
   fi
-  exit 0
+  START="$start_d"
+  END="$DATE"
+elif [[ -n "$DATE" ]]; then
+  START="$DATE"
+  END="$DATE"
 fi
 
-# Multi-symbol or no symbol: broad scan
-if [[ -z "$DATE" ]]; then
-  DATE="$(TZ=Australia/Sydney date +%Y-%m-%d)"
+if [[ -n "$START" && "$PAGES_SET" == "false" ]]; then
+  PAGES=0
 fi
+
+PAT=""
+for t in "${TYPES[@]}"; do
+  if [[ -z "$PAT" ]]; then PAT="$t"; else PAT="$PAT|$t"; fi
+done
+
+SYD_DEF='def syd: ((.date[:19] + "Z" | strptime("%Y-%m-%dT%H:%M:%SZ") | mktime) + 36000 | strftime("%Y-%m-%d"));
+def types: (if .announcementTypes != null then .announcementTypes elif .announcementType != null then [.announcementType] else [] end);'
+
+FILTER_JQ="$SYD_DEF"'
+  .data.items = [
+    .data.items[]
+    | select((.date != null) and ((.symbol // "") as $s | ($syms | length) == 0 or ($syms | index($s) != null)))
+    | select($psens != "true" or .isPriceSensitive == true)
+    | select($pat == "" or (types | any(.[]; test($pat; "i"))))
+    | select($start == "" or ((syd) as $d | $d >= $start and $d <= $end))
+  ]'
+
+OLDEST_JQ="$SYD_DEF"'
+  [.data.items[]? | select(.date != null) | syd] | min // ""'
+
+filter_items() {
+  local data="$1" syms="$2"
+  echo "$data" | jq -c \
+    --arg pat "$PAT" \
+    --arg start "$START" \
+    --arg end "$END" \
+    --arg psens "$PRICE_SENSITIVE" \
+    --argjson syms "$syms" \
+    "$FILTER_JQ"
+}
+
+total=0
+emit_page() {
+  local doc="$1" count="$2" remaining
+  if [[ "$LIMIT" -ne 0 ]]; then
+    remaining=$((LIMIT - total))
+    if [[ "$count" -gt "$remaining" ]]; then
+      doc="$(echo "$doc" | jq -c --argjson n "$remaining" '.data.items = .data.items[:$n]')"
+      count="$remaining"
+    fi
+  fi
+  echo "$doc"
+  total=$((total + count))
+}
+
+fetch_feed() {
+  local query_prefix="$1" syms="$2"
+  local pg=0 pages_fetched=0 resp page_n oldest filtered count
+  while true; do
+    resp=$(curl -sf "$BASE/markets/announcements?${query_prefix}page=$pg&itemsPerPage=100&priceSensitiveOnly=$PRICE_SENSITIVE") || die "HTTP request failed"
+    page_n=$(echo "$resp" | jq '.data.items | length')
+    [[ "$page_n" -eq 0 ]] && break
+    oldest=$(echo "$resp" | jq -r "$OLDEST_JQ")
+
+    filtered=$(filter_items "$resp" "$syms")
+    count=$(echo "$filtered" | jq '.data.items | length')
+    if [[ "$count" -gt 0 ]]; then emit_page "$filtered" "$count"; fi
+
+    pg=$((pg + 1))
+    pages_fetched=$((pages_fetched + 1))
+    [[ -n "$START" && -n "$oldest" && "$oldest" < "$START" ]] && break
+    [[ "$PAGES" -ne 0 && "$pages_fetched" -ge "$PAGES" ]] && break
+    [[ "$LIMIT" -ne 0 && "$total" -ge "$LIMIT" ]] && break
+  done
+}
 
 if [[ -n "$SYMBOL" ]]; then
-  IFS=',' read -ra SYMS <<< "$SYMBOL"
-fi
-
-page=0
-fetched=0
-found=0
-
-fetch_page() {
-  local dt="$1" pg="$2"
-  curl -sf "$BASE/markets/announcements?summaryCountsDate=$dt&page=$pg&itemsPerPage=100&priceSensitiveOnly=$PRICE_SENSITIVE" || die "HTTP request failed"
-}
-
-filter_ticker() {
-  local data="$1"
-  awk -v syms="${SYMS[*]}" '
-  BEGIN { split(syms, sarr, " "); depth = 0; start = 0 }
-  {
-    for (i = 1; i <= length($0); i++) {
-      c = substr($0, i, 1)
-      if (c == "{") { depth++; if (depth == 3) start = i }
-      if (c == "}") {
-        if (depth == 3 && start) {
-          item = substr($0, start, i - start + 1)
-          if (match(item, /"symbol":"[^"]+"/)) {
-            val = substr(item, RSTART + 10, RLENGTH - 11)
-            for (j in sarr) { if (val == sarr[j]) { print item; break } }
-          }
-          start = 0
-        }
-        depth--
-      }
-    }
-  }
-  ' <<< "$data"
-}
-
-if [[ "$DAYS_BACK" -gt 0 ]]; then
-  pg=0
-  while true; do
-    resp="$(fetch_page "$DATE" "$pg")"
-    items="$(echo "$resp" | grep -o '"documentKey"' | wc -l || true)"
-    [[ "$items" -eq 0 ]] && break
-    if [[ -n "$SYMBOL" ]]; then
-      out="$(filter_ticker "$resp")"
-      if [[ -n "$out" ]]; then echo "$out"; found=$((found + $(echo "$out" | wc -l))); fi
+  IFS=',' read -ra SYM_LIST <<< "$SYMBOL"
+  for sym in "${SYM_LIST[@]}"; do
+    [[ -z "$sym" ]] && continue
+    search=$(curl -sf "$BASE/search/predictive?searchText=$sym" || true)
+    xid_entity=$(echo "$search" | jq -r --arg sym "$sym" '.data.items[] | select(.symbol == $sym) | .xidEntity // empty' 2>/dev/null || true)
+    if [[ -n "$xid_entity" ]]; then
+      syms_json="$(jq -cn --arg s "$sym" '[$s]')"
+      fetch_feed "entityXids=$xid_entity&" "$syms_json"
     else
-      echo "$resp"; found=$((found + items))
+      resp=$(curl -sf "$BASE/companies/$sym/announcements") || die "failed to fetch announcements for $sym"
+      filtered=$(filter_items "$resp" '[]')
+      count=$(echo "$filtered" | jq '.data.items | length')
+      if [[ "$count" -gt 0 ]]; then emit_page "$filtered" "$count"; fi
     fi
-    fetched=$((fetched + items))
-    pg=$((pg + 1))
-    [[ "$LIMIT" -ne 0 && "$found" -ge "$LIMIT" ]] && break
-    [[ "$PAGES" -ne 0 && "$pg" -ge "$PAGES" ]] && break
+    [[ "$LIMIT" -ne 0 && "$total" -ge "$LIMIT" ]] && break
   done
-  [[ "$found" -eq 0 && -n "$SYMBOL" ]] && echo '{"data":{"items":[]}}'
-  exit 0
 else
-  while true; do
-  resp="$(fetch_page "$DATE" "$page")"
-  items="$(echo "$resp" | grep -o '"documentKey"' | wc -l || true)"
-  [[ "$items" -eq 0 ]] && break
-
-  if [[ -n "$SYMBOL" ]]; then
-    out="$(filter_ticker "$resp")"
-    if [[ -n "$out" ]]; then echo "$out"; found=$((found + $(echo "$out" | wc -l))); fi
-  else
-    echo "$resp"; found=$((found + items))
-  fi
-
-  fetched=$((fetched + items))
-  page=$((page + 1))
-  [[ "$PAGES" -ne 0 && "$page" -ge "$PAGES" ]] && break
-  if [[ -n "$SYMBOL" ]]; then
-    [[ "$LIMIT" -ne 0 && "$found" -ge "$LIMIT" ]] && break
-  else
-    [[ "$LIMIT" -ne 0 && "$fetched" -ge "$LIMIT" ]] && break
-  fi
-done
+  fetch_feed "" "[]"
 fi
 
-[[ "$found" -eq 0 && -n "$SYMBOL" ]] && echo '{"data":{"items":[]}}'
+[[ "$total" -eq 0 ]] && echo '{"data":{"items":[]}}'
