@@ -11,7 +11,7 @@ Drive Terraform/Terragrunt plans and applies on GitLab merge requests via Atlant
 
 ## Core workflow
 
-1. **Inspect MR state first**: Check `approved`, mergeability (no unresolved discussions, not diverged), and read the latest Atlantis plan note.
+1. **Inspect MR state first**: Check `approved`, `resolvableDiscussionsCount == resolvedDiscussionsCount` (never apply with unresolved human review comments), mergeability (not diverged), and read the latest Atlantis plan note.
 2. **Verify plans before applying**: Confirm expected adds, changes, and destroys, and check whether any project's saved plan used placeholder/mock outputs.
 3. **Run one command at a time**: Post a single `atlantis` comment, watch asynchronously until the Atlantis bot replies, confirm it succeeded, then post the next command.
 4. **Watch asynchronously**: Use a background shell command or monitor tool that exits as soon as a new note from the Atlantis bot appears on the MR, returning control immediately and resuming on notification.
@@ -52,6 +52,7 @@ Post via GitLab MCP (`save_merge_request_review` with `method: "create_note"`) o
 
 ## Gotchas
 
+- **Prefer `-p <project>` over bare `atlantis apply` on multi-project MRs**: Bare `atlantis apply` can fail with `plan file is missing` across multi-project MRs even when individual `-p` plans succeed. Step through projects one at a time with `atlantis apply -p <project>`.
 - **Strict one-command-at-a-time lock**: Atlantis locks the entire MR while any `plan` or `apply` runs. Never post two `atlantis` comments back-to-back on the same MR; the second immediately errors with `pull request N is currently locked`. Wait for the bot's completion reply before posting the next command.
 - **Never re-plan needlessly**: Do not run bare `atlantis plan` on a partially-applied MR or re-plan projects that already have a valid saved plan. Target only projects whose prior plan used mocks or failed (`atlantis plan -p <project>`).
 - **Mock outputs silently pass plan**: Terragrunt falls back to `mock_outputs` when an upstream stack has no state yet. Never run bare `atlantis apply` on an MR containing both upstream and downstream stacks; apply the upstream first (`-p`), re-plan only the dependent (`-p`), confirm real IDs replaced mocks, then apply (`-p`).
