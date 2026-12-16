@@ -118,15 +118,6 @@
         "gemini-3.8-flash": {
           "limit": { "context": 1048576, "output": 65536 }
         },
-        "deepseek-v4.1-flash": {
-          "capabilities": {
-            "reasoning": {
-              "supported": true,
-              "effort": ["none", "low", "high", "max"]
-            }
-          },
-          "limit": { "context": 1048576, "output": 393216 }
-        },
         "deepseek-ai/DeepSeek-V4.1-Flash-1214": {
           "capabilities": {
             "reasoning": {
@@ -204,16 +195,16 @@
   "lsp": false,
   "agents": {
     "plan": {
-      "model": "litellm/gemini-4-neon"
+      "model": "litellm/gemini-4-neon#high"
     },
     "general": {
-      "model": "litellm/deepseek-v4.1-flash"
+      "model": "litellm/deepseek-ai/DeepSeek-V4.1-Flash-1214#high"
     },
     "explore": {
-      "model": "litellm/deepseek-v4.1-flash"
+      "model": "litellm/deepseek-ai/DeepSeek-V4.1-Flash-1214#low"
     },
     "title": {
-      "model": "litellm/deepseek-v4.1-flash"
+      "model": "litellm/deepseek-ai/DeepSeek-V4.1-Flash-1214#none"
     }
   },
   "permissions": [
