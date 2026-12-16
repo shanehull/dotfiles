@@ -2,7 +2,6 @@
   description = "Shane's MacOS developer environment.";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    opencode.url = "github:anomalyco/opencode/v2";
     qmd.url = "github:tobi/qmd";
     fred-mcp.url = "github:shanehull/fred-mcp";
     nix-darwin.url = "flake:nix-darwin";

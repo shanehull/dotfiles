@@ -4,7 +4,6 @@
     inherit system;
   };
 
-  opencode-pkg = inputs.opencode.packages.${system}.default;
   qmd-pkg = inputs.qmd.packages.${system}.default;
   fred-mcp-pkg = inputs.fred-mcp.packages.${system}.default;
 
@@ -129,7 +128,7 @@
           gh
           qmd-pkg
           amp-cli
-          opencode-pkg
+          opencode
           fred-mcp-pkg
           slides
           bitwarden-cli

@@ -4,8 +4,6 @@
     inherit system;
   };
 
-  opencode-pkg = inputs.opencode.packages.${system}.default;
-
   homeModule = {
     config,
     lib,
@@ -101,7 +99,7 @@
           gh
           _1password-cli
           glab
-          opencode-pkg
+          opencode
           claude-code
 
           # k8s tools
