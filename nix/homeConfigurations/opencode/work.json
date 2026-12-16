@@ -11,33 +11,93 @@
       },
       "models": {
         "gpt-5.6-sol": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-5.6-terra": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-5.6-luna": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6-astra": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6-sol": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6-luna": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6.1-sol": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6.1-terra": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6.2-sol": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6.2-astra": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gemini-4-argon": {
@@ -59,9 +119,21 @@
           "limit": { "context": 1048576, "output": 65536 }
         },
         "deepseek-v4.1-flash": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
           "limit": { "context": 1048576, "output": 393216 }
         },
         "deepseek-ai/DeepSeek-V4.1-Flash-1214": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
           "limit": { "context": 1048576, "input": 786432, "output": 262144 }
         }
       }
