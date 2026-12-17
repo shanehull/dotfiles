@@ -156,6 +156,14 @@
         "type": "remote",
         "url": "https://mcp.linear.app/mcp"
       },
+      "mezmo": {
+        "type": "remote",
+        "url": "https://mcp.mezmo.com/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:MEZMO_SERVICE_KEY}"
+        }
+      },
       "notion": {
         "type": "remote",
         "url": "https://mcp.notion.com/mcp"
